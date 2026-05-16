@@ -1,82 +1,71 @@
 #include <iostream>
+#include <fstream>
+#include <string>
+
 using namespace std;
 
-class ATM {
+class UserProfile {
+private:
+    int entryID;
+    string passcode;
+    string username;
+    double walletBalance;
+
 public:
-    int id;
-    string AccName, Pin;
-    double Balance;
-
-    void displayAccount() {
-        cout << "Account Name : " << AccName << endl;
-        cout << "Balance      : " << Balance << endl;
+    void setValues(int id, string user, string pin, double balance) {
+        entryID = id;
+        username = user;
+        passcode = pin;
+        walletBalance = balance;
     }
 
-    void CheckBalance(ATM arr[], int size, string name) {
-        for (int i = 0; i < size; i++) {
-            if (arr[i].AccName == name) {
-                cout << "--- Balance Inquiry ---" << endl;
-                arr[i].displayAccount();
-                return;
+    int getEntryID() {
+        return entryID;
+    }
+
+    string getUsername() {
+        return username;
+    }
+
+    string getPasscode() {
+        return passcode;
+    }
+
+    double getWalletBalance() {
+        return walletBalance;
+    }
+
+    void setWalletBalance(double value) {
+        walletBalance = value;
+    }
+
+    void setPasscode(string newPin) {
+        passcode = newPin;
+    }
+
+    void showAccountInfo() const {
+        cout << "Account Name : " << username << endl;
+        cout << "Balance      : " << walletBalance << endl;
+    }
+};
+
+class TransactionManager {
+private:
+    int searchUser(UserProfile list[], int total, string accountName) {
+        for (int i = 0; i < total; i++) {
+            if (list[i].getUsername() == accountName) {
+                return i;
             }
         }
+        return -1;
     }
 
-    void Deposit(ATM arr[], int size, string name) {
-        for (int i = 0; i < size; i++) {
-            if (arr[i].AccName == name) {
-                double amount;
-                cout << "Enter Deposit Amount: ";
-                cin >> amount;
+public:
+    bool verifyAccess(UserProfile list[], int total, string user, string pin) {
+        int foundIndex = searchUser(list, total, user);
 
-                arr[i].Balance += amount;
-
-                cout << "Updated Balance: " << arr[i].Balance << endl;
-                return;
-            }
-        }
-    }
-
-    void Withdraw(ATM arr[], int size, string name) {
-        for (int i = 0; i < size; i++) {
-            if (arr[i].AccName == name) {
-                double amount;
-
-                cout << "Enter the Withdrawal Amount: ";
-                cin >> amount;
-
-                if (amount <= arr[i].Balance) {
-                    arr[i].Balance -= amount;
-                    cout << "Withdrawal Successful!" << endl;
-                    cout << "Remaining Balance: " << arr[i].Balance << endl;
-                } else {
-                    cout << "Insufficient Funds!" << endl;
-                }
-
-                return;
-            }
-        }
-    }
-
-    void ChangePin(ATM arr[], int size, string name) {
-        for (int i = 0; i < size; i++) {
-            if (arr[i].AccName == name) {
-                string newPin;
-
-                cout << "Enter New PIN: ";
-                cin >> newPin;
-
-                arr[i].Pin = newPin;
-
-                cout << "PIN Changed Successfully!" << endl;
-                return;
-            }
-        }
-    }
-
-    bool Login(ATM arr[], int size, string name, string inputPin) {
-        for (int i = 0; i < size; i++) {
-            if (arr[i].AccName == name && arr[i].Pin == inputPin) {
+        if (foundIndex != -1) {
+            if (list[foundIndex].getPasscode() == pin) {
                 cout << "\nLogin Successful!" << endl;
                 return true;
             }
@@ -85,62 +74,160 @@ public:
         cout << "Login Failed!" << endl;
         return false;
     }
+
+    void inquiry(UserProfile list[], int total, string user) {
+        int foundIndex = searchUser(list, total, user);
+
+        if (foundIndex >= 0) {
+            cout << "\n--- Balance Inquiry ---" << endl;
+            list[foundIndex].showAccountInfo();
+        }
+    }
+
+    void processDeposit(UserProfile list[], int total, string user) {
+        int foundIndex = searchUser(list, total, user);
+
+        if (foundIndex >= 0) {
+            double amount;
+
+            cout << "Enter the Deposit Amount: ";
+            cin >> amount;
+
+            double updatedBalance = list[foundIndex].getWalletBalance() + amount;
+
+            list[foundIndex].setWalletBalance(updatedBalance);
+
+            cout << "Updated Balance: "
+                 << list[foundIndex].getWalletBalance() << endl;
+        }
+    }
+
+    void processDebit(UserProfile list[], int total, string user) {
+        int foundIndex = searchUser(list, total, user);
+
+        if (foundIndex >= 0) {
+            double amount;
+
+            cout << "Enter the Withdrawal Amount: ";
+            cin >> amount;
+
+            double currentBalance = list[foundIndex].getWalletBalance();
+
+            if (amount <= currentBalance) {
+                currentBalance = currentBalance - amount;
+
+                list[foundIndex].setWalletBalance(currentBalance);
+
+                cout << "Withdrawal Successful!" << endl;
+                cout << "Remaining Balance: "
+                     << list[foundIndex].getWalletBalance() << endl;
+            }
+            else {
+                cout << "Declined. You do not have enough funds for this transaction." << endl;
+            }
+        }
+    }
+
+    void modifyCredentials(UserProfile list[], int total, string user) {
+        int foundIndex = searchUser(list, total, user);
+
+        if (foundIndex >= 0) {
+            string newPin;
+
+            cout << "Enter New PIN: ";
+            cin >> newPin;
+
+            list[foundIndex].setPasscode(newPin);
+
+            cout << "PIN Changed Successfully!" << endl;
+        }
+    }
 };
 
 int main() {
-    ATM myatms[10];
-    ATM helper;
+    const int LIMIT = 10;
 
-    myatms[0] = {2001, "Ethan", "4412", 8500.25};
-    myatms[1] = {2002, "Sloane", "9021", 12300.0};
-    myatms[2] = {2003, "Caleb", "3344", 420.75};
-    myatms[3] = {2004, "Maya", "1592", 6700.0};
-    myatms[4] = {2005, "Julian", "8877", 25000.50};
-    myatms[5] = {2006, "Ivy", "1001", 150.0};
-    myatms[6] = {2007, "Roman", "5566", 9800.0};
-    myatms[7] = {2008, "Hazel", "2468", 45000.0};
-    myatms[8] = {2009, "Silas", "1357", 3100.20};
-    myatms[9] = {2010, "Jade", "7788", 120.0};
+    UserProfile accounts[LIMIT];
+    TransactionManager session;
 
-    string name, pin;
+    ifstream fileInput("Account.txt");
+
+    if (!fileInput.is_open()) {
+        cout << "The file could not open!" << endl;
+        cout << "Verify that the source file is located in the root application folder." << endl;
+        return 1;
+    }
+
+    int recordCount = 0;
+
+    while (recordCount < LIMIT) {
+        int id;
+        string user;
+        string pin;
+        double balance;
+
+        if (fileInput >> id >> user >> pin >> balance) {
+            accounts[recordCount].setValues(id, user, pin, balance);
+            recordCount++;
+        }
+        else {
+            break;
+        }
+    }
+
+    fileInput.close();
+
+    if (recordCount == 0) {
+        cout << "Initialization failed: Account registry is empty or corrupted." << endl;
+        return 1;
+    }
+
+    string targetUser;
+    string targetPin;
 
     cout << "Enter Account Name: ";
-    cin >> name;
+    cin >> targetUser;
 
     cout << "Enter PIN: ";
-    cin >> pin;
+    cin >> targetPin;
 
-    bool success = helper.Login(myatms, 10, name, pin);
-
-    if (!success) {
+    if (!session.verifyAccess(accounts, recordCount, targetUser, targetPin)) {
         return 0;
     }
 
-    int choice;
+    int navSelect;
 
-    cout << "\n1. Check Balance";
-    cout << "\n2. Deposit";
-    cout << "\n3. Withdraw";
-    cout << "\n4. Change PIN";
+    do {
+        cout << "\n--- ATM MENU ---"
+             << "\n1. Check Balance"
+             << "\n2. Deposit"
+             << "\n3. Withdraw"
+             << "\n4. Change PIN"
+             << "\n5. Exit"
+             << "\nChoice: ";
 
-    cout << "\nChoice: ";
-    cin >> choice;
+        cin >> navSelect;
 
-    if (choice == 1) {
-        helper.CheckBalance(myatms, 10, name);
-    }
-    else if (choice == 2) {
-        helper.Deposit(myatms, 10, name);
-    }
-    else if (choice == 3) {
-        helper.Withdraw(myatms, 10, name);
-    }
-    else if (choice == 4) {
-        helper.ChangePin(myatms, 10, name);
-    }
-    else {
-        cout << "Invalid Choice!" << endl;
-    }
+        if (navSelect == 1) {
+            session.inquiry(accounts, recordCount, targetUser);
+        }
+        else if (navSelect == 2) {
+            session.processDeposit(accounts, recordCount, targetUser);
+        }
+        else if (navSelect == 3) {
+            session.processDebit(accounts, recordCount, targetUser);
+        }
+        else if (navSelect == 4) {
+            session.modifyCredentials(accounts, recordCount, targetUser);
+        }
+        else if (navSelect == 5) {
+            cout << "Exiting program. Thank you!" << endl;
+        }
+        else {
+            cout << "Invalid Choice!" << endl;
+        }
+
+    } while (navSelect != 5);
 
     return 0;
 }
